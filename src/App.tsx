@@ -7,7 +7,7 @@ import {
 import './App.css'
 import Reader from './Reader'
 import TitleBar from './TitleBar'
-import { getRandomRank, joinPath } from './library-utils'
+import { getRandomRank, joinPath, libraryImageUrl } from './library-utils'
 
 interface FolderData { name: string }
 type SortMode = 'alpha' | 'random' | 'rating' | 'unread'
@@ -90,7 +90,6 @@ interface MangaCardProps {
 
 const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-const convertCoverSrc = (filePath: string) => `cover:///${encodeURI(filePath.replace(/\\/g, '/'))}`
 
 const pumpCoverQueue = () => {
   while (activeCoverRequests < MAX_CONCURRENT_COVER_REQUESTS && coverRequestQueue.length > 0) {
@@ -98,7 +97,7 @@ const pumpCoverQueue = () => {
     activeCoverRequests += 1
 
     window.api.getCover(request.fullPath)
-      .then((filePath) => request.resolve(filePath ? convertCoverSrc(filePath) : 'empty'))
+      .then((filePath) => request.resolve(filePath ? libraryImageUrl('cover', filePath) : 'empty'))
       .catch(() => request.resolve('empty'))
       .finally(() => {
         activeCoverRequests -= 1
@@ -243,11 +242,13 @@ function App(): JSX.Element {
     if (didRestoreLibraryRef.current) return
     didRestoreLibraryRef.current = true
 
-    const savedPath = localStorage.getItem('lastLibraryPath')
-    const savedHistory = localStorage.getItem('pathHistory')
-    
-    if (savedHistory) setPathHistory(JSON.parse(savedHistory))
-    if (savedPath) loadPath(savedPath)
+    void window.api.restoreFolder(localStorage.getItem('lastLibraryPath')).then(result => {
+      if (!result) return
+      setCurrentPath(result.path)
+      setFolders(result.subfolders)
+      setPathHistory(result.history)
+      localStorage.setItem('lastLibraryPath', result.path)
+    })
   }, [])
 
   useEffect(() => {
@@ -255,10 +256,6 @@ function App(): JSX.Element {
       setScrollParent(libraryScrollRef.current)
     }
   }, [])
-
-  useEffect(() => {
-    localStorage.setItem('pathHistory', JSON.stringify(pathHistory))
-  }, [pathHistory])
 
   useEffect(() => { localStorage.setItem('gridColumns', gridColumns.toString()) }, [gridColumns])
 
@@ -270,15 +267,6 @@ function App(): JSX.Element {
   useEffect(() => { localStorage.setItem('scrollSpeed', scrollSpeed.toString()) }, [scrollSpeed])
 
   // LOGIC
-  const loadPath = async (path: string) => {
-    const result = await window.api.readFolder(path)
-    if (result) {
-      setCurrentPath(result.path)
-      setFolders(result.subfolders)
-      localStorage.setItem('lastLibraryPath', result.path)
-    }
-  }
-
   const handleSelectFolder = async () => {
     const result = await window.api.selectFolder()
     if (result) {

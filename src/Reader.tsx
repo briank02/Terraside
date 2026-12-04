@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState, useRef, type WheelEvent } from 'react'
 import { VirtuosoGrid } from 'react-virtuoso'
 import { parseSavedPage } from './reader-utils'
+import { libraryImageUrl } from './library-utils'
 
 type ReadingDir = 'rtl' | 'ltr'
 type ViewMode = 'scroll' | 'pageFlip'
@@ -300,7 +301,7 @@ return (
                   title={`Page ${i + 1}`}
                 >
                   <img
-                    src={`thumb:///${encodeURI(src.replace(/\\/g, '/'))}`}
+                    src={libraryImageUrl('thumb', src)}
                     className="preview-thumb"
                     loading="lazy"
                     decoding="async"
@@ -317,7 +318,7 @@ return (
           return (
             <img 
               key={i} id={`page-${i+1}`}
-              src={`media:///${encodeURI(src.replace(/\\/g, '/'))}`}
+              src={libraryImageUrl('image', src)}
               style={{
                 display: 'block',
                 width: isPageFlip ? 'auto' : `${imageWidth}%`,

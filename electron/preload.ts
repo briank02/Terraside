@@ -2,9 +2,11 @@ import { ipcRenderer, contextBridge } from 'electron'
 
 const api = {
   selectFolder: () => ipcRenderer.invoke('dialog:openDirectory'),
+  restoreFolder: (path: string | null) => ipcRenderer.invoke('folder:restore', path),
   readFolder: (path: string) => ipcRenderer.invoke('folder:read', path),
   getImages: (path: string) => ipcRenderer.invoke('folder:getImages', path),
   getCover: (path: string) => ipcRenderer.invoke('folder:getCover', path),
+  readLegacyPreferences: () => ipcRenderer.invoke('preferences:readLegacy'),
 
   minimize: () => ipcRenderer.send('window:minimize'),
   isMaximized: (): Promise<boolean> => ipcRenderer.invoke('window:isMaximized'),
@@ -18,8 +20,4 @@ const api = {
   }
 }
 
-if (process.contextIsolated) {
-  try { contextBridge.exposeInMainWorld('api', api) } catch (error) { console.error(error) }
-} else {
-  window.api = api
-}
+contextBridge.exposeInMainWorld('api', api)

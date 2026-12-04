@@ -5,6 +5,9 @@ export const joinPath = (parentPath: string, name: string) => {
   return parentPath + separator + name
 }
 
+export const libraryImageUrl = (type: 'image' | 'thumb' | 'cover', filePath: string) =>
+  `terraside://media/${type}?${new URLSearchParams({ path: filePath })}`
+
 // A stable pseudo-random rank keeps Random view fixed until a new seed is chosen.
 export const getRandomRank = (value: string, seed: number) => {
   let hash = (2166136261 ^ seed) >>> 0
